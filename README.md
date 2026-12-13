@@ -1,241 +1,37 @@
-# Ordera — Architecture & Developer Guide
+# Ordera
 
-Real-time voice conversation system powered by Deepgram's Voice Agent API.
-A Flutter mobile app streams microphone audio to a FastAPI backend, which bridges it to Deepgram and relays TTS audio back in real-time.
+React 19 and FastAPI restaurant voice assistant. The source archive was imported into local Git, with the original repository configured as origin. The local history starts at the archive snapshot.
 
----
+## Run locally
 
-## 1. Bird's Eye View
+On this Mac, double-click Start.command or run `./Start.command` from this directory. Open http://127.0.0.1:8080 in Chrome. Stop the server with Control-C. The launcher uses the local Python environment when available. On a fresh machine use Python 3.11 with pip and internet access for the first install.
 
-```
-┌─────────────────────────┐         ┌─────────────────────────┐         ┌─────────────────────────┐
-│   User's Device (App)   │         │     FastAPI Backend      │         │  Deepgram Voice Agent   │
-│                         │         │                          │         │                         │
-│  • Microphone capture   │◄───────►│  • Token authentication  │◄───────►│  • Speech-to-text       │
-│  • Speaker playback     │  secure │  • WebSocket bridge      │  audio  │  • LLM (GPT-4o-mini)    │
-│  • Chat UI & history    │  link   │  • Auto-reconnect logic  │    +    │  • Text-to-speech       │
-│  • Screen recording     │         │  • Function dispatching  │  events │                         │
-└─────────────────────────┘         └────────────┬────────────┘         └─────────────────────────┘
-                                                 │
-                                                 │  Function (Tool) Calls
-                                                 ▼
-                                    ┌────────────────────────┐
-                                    │     Restaurant Tools    │
-                                    │  get_menu()            │
-                                    │  check_availability()  │
-                                    │  place_order()         │
-                                    │  get_order_status()    │
-                                    └────────────────────────┘
+For a manual setup on macOS or Linux run these commands from the project directory.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r voice_agents_backend/requirements.txt
+.venv/bin/python voice_agents_backend/main.py
 ```
 
----
+Select **Try with a demo token**. The original authentication stub accepts any nonblank token. Keep this app on localhost and never enter your Deepgram key in the sign-in form. Orders are simulated, shared in memory and reset on restart. Table searches only show availability.
 
-## 2. Request Flow
+## Modes
 
-### 2.1 Authentication
+* Without a key, try “Show the menu”, “Table for 2”, “Order tiramisu for table 4” and “Status ORD-0001”. The demo matches simple phrases and uses browser speech synthesis. Speak uses browser speech recognition where supported, which may send audio to your browser provider and require internet. Typed messages work without speech services.
+* For live voice, copy `voice_agents_backend/.env.example` to `voice_agents_backend/.env`, enter DEEPGRAM_API_KEY and restart. Select **Start voice session** and grant microphone access. The server sends audio and messages to Deepgram. Usage may incur charges. Mute pauses microphone input, and End session releases the microphone. Live mode requires internet and an enabled Voice Agent account.
+* Record screen captures the selected screen or tab and any audio shared through the browser picker. Microphone audio is not mixed in separately. Download recordings before refreshing or signing out.
 
-```mermaid
-sequenceDiagram
-    participant App as Flutter App
-    participant Backend as FastAPI Backend
+## Development
 
-    App->>Backend: POST /auth { access_token }
-    Backend-->>App: 200 { access_token, user_id }
-    Note over App: Store token + base URL, navigate to voice screen
+FastAPI serves voice_agents_frontend/public directly. The React 19.2.7 runtime in react.js was taken from the cached Playwright dashboard bundle (React, React DOM and Scheduler only, MIT license in LICENSE.txt). To regenerate from npm packages run `npm install && npm run build` inside voice_agents_frontend. No Node installation is needed to run the app.
+
+Run the following tests with Python dependencies installed and Node 22 or newer.
+
+```sh
+.venv/bin/python -m pip install httpx
+(cd voice_agents_backend && ../.venv/bin/python -m unittest -v)
+node --test voice_agents_frontend/test.mjs
 ```
 
-### 2.2 Voice Session
-
-```mermaid
-sequenceDiagram
-    participant App as Flutter App
-    participant Backend as FastAPI Backend
-    participant DG as Deepgram
-
-    App->>Backend: WS connect /ws?token=...
-    Backend->>DG: WS connect converse API
-    Backend->>DG: Send config.json
-    Note over Backend,DG: Tasks: sender, receiver, keepalive
-
-    loop Each conversation turn
-        App->>Backend: PCM16 audio 16kHz
-        Backend->>DG: PCM16 audio
-
-        DG-->>Backend: ConversationText (user transcript)
-        Backend-->>App: ConversationText JSON
-
-        DG-->>Backend: TTS audio 24kHz
-        Backend-->>App: TTS audio bytes
-        Note over App: Buffered and played chunk-by-chunk
-
-        DG-->>Backend: ConversationText (agent reply)
-        Backend-->>App: ConversationText JSON
-
-        DG-->>Backend: AgentAudioDone
-        Backend-->>App: AgentAudioDone JSON
-        Note over App: flush remaining audio, then unmute mic
-    end
-
-    Note over App,Backend: Deepgram drops: backend reconnects,
-    Note over App,Backend: client WS stays open
-```
-
-### 2.3 Function Calls
-
-```mermaid
-sequenceDiagram
-    participant DG as Deepgram
-    participant Backend as FastAPI Backend
-    participant OAI as OpenAI GPT-4o-mini
-
-    DG->>Backend: FunctionCallRequest { name, arguments }
-
-    alt get_menu
-        Note over Backend: Look up menu items by category
-    else check_table_availability
-        Note over Backend: Return available reservation times
-    else place_order
-        Note over Backend: Store order, return order ID
-    else get_order_status
-        Note over Backend: Look up order by ID
-    end
-
-    Backend->>DG: FunctionCallResponse { content }
-```
-
----
-
-## 3. Audio Pipeline
-
-```
-┌──────────────────────────────────────────────────────────────────────────┐
-│                          Microphone → Deepgram                           │
-│                                                                          │
-│  Microphone                                                              │
-│  PCM16 @ 16 kHz  ──►  echoCancel  ──►  noiseSuppress  ──►  /ws          │
-│  (mono)               (AEC)            (NS)              WebSocket       │
-│                                                             │            │
-│                                                         FastAPI          │
-│                                                             │            │
-│                                                         Deepgram STT     │
-└──────────────────────────────────────────────────────────────────────────┘
-
-┌──────────────────────────────────────────────────────────────────────────┐
-│                          Deepgram → Speaker                              │
-│                                                                          │
-│  Deepgram TTS                                                            │
-│  PCM16 @ 24 kHz  ──►  FastAPI  ──►  /ws  ──►  AudioPlaybackHelper       │
-│                                   WebSocket        │                     │
-│                                               buffer ~250 ms             │
-│                                               PCM16 → WAV                │
-│                                               play chunk-by-chunk        │
-│                                                   │                      │
-│                                                Speaker                   │
-└──────────────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 4. Barge-In
-
-Two independent layers stop the agent from talking over itself:
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│  Layer 1 — Amplitude Gate (mic side)                            │
-│                                                                 │
-│  While _agentAudioActive == true:                               │
-│    peak(chunk) < 3000  →  drop  (likely speaker echo)           │
-│    peak(chunk) >= 3000 →  forward + audioPlayback.clear()       │
-└─────────────────────────────────────────────────────────────────┘
-
-┌─────────────────────────────────────────────────────────────────┐
-│  Layer 2 — Deepgram VAD                                         │
-│                                                                 │
-│  UserStartedSpeaking event  →  audioPlayback.clear()            │
-└─────────────────────────────────────────────────────────────────┘
-
-After AgentAudioDone:
-  flush() plays remaining buffered audio, then clears _agentAudioActive
-  (prevents the bot from hearing its own speaker output during flush)
-```
-
----
-
-## 5. Component Reference
-
-### Backend (`voice_agents_backend/`)
-
-| File | Responsibility |
-|------|---------------|
-| `main.py` | Auth endpoint, WebSocket bridge, auto-reconnect, keepalive |
-| `restaurant_functions.py` | Function implementations dispatched on Deepgram tool calls |
-| `config.json` | Deepgram agent config: STT model, LLM, TTS voice, function schemas |
-
-**API Endpoints**
-
-| Method | Path | Description |
-|--------|------|-------------|
-| `POST` | `/auth` | Validates token; returns it for client storage |
-| `GET` | `/health` | Health check |
-| `WS` | `/ws?token=` | Real-time voice bridge |
-
-**Agent Functions**
-
-| Function | Description |
-|----------|-------------|
-| `get_menu` | Return menu items for a category (appetizers, mains, desserts, all) |
-| `check_table_availability` | Return available reservation times for a date and party size |
-| `place_order` | Place a food order for a table |
-| `get_order_status` | Return the current status of an order |
-
-### Frontend (`voice_agents_frontend/`)
-
-| File | Responsibility |
-|------|---------------|
-| `main.dart` | App entry point, splash route, stored-token check |
-| `screens/auth_screen.dart` | Server URL + access token login form |
-| `screens/voice_screen.dart` | Voice UI: mic streaming, chat bubbles, barge-in, screen recording |
-| `services/voice_service.dart` | WebSocket client — splits messages into JSON events and binary audio |
-| `services/audio_helper.dart` | PCM16 to WAV conversion, chunked playback, barge-in with cooldown |
-| `services/storage_service.dart` | SharedPreferences wrapper for token and base URL |
-| `services/screen_recording_service.dart` | Screen + microphone recording and file management |
-
----
-
-## 6. Environment Variables
-
-**Backend** (`voice_agents_backend/.env`)
-```env
-DEEPGRAM_API_KEY=...    # Deepgram Voice Agent API key
-```
-
-**Frontend** (`voice_agents_frontend/.env`)
-```env
-BASE_URL=...            # Backend URL (local or ngrok)
-```
-
----
-
-## 7. Running Locally
-
-**Backend**
-```bash
-cd voice_agents_backend
-cp .env.example .env    # fill in API keys
-pip install -r requirements.txt
-uvicorn main:app --host 0.0.0.0 --port 8080
-```
-
-Expose for mobile device testing:
-```bash
-ngrok http 8080
-```
-
-**Frontend**
-```bash
-cd voice_agents_frontend
-cp .env.example .env    # set BASE_URL to your backend URL
-flutter pub get
-flutter run
-```
+The WebSocket test substitutes a fake upstream agent. For a live check, ask for desserts, interrupt playback, mute and send a typed message, then end the session and check that the browser releases the microphone.

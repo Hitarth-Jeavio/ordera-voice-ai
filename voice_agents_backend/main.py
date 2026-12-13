@@ -6,9 +6,12 @@ import os
 from contextlib import asynccontextmanager
 
 import websockets
+from websockets.asyncio.client import ClientConnection
 from dotenv import load_dotenv
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from pathlib import Path
+from demo import reply
 from pydantic import BaseModel
 
 from restaurant_functions import FUNCTION_MAP
@@ -70,7 +73,7 @@ def create_function_call_response(func_id: str, func_name: str, result) -> dict:
     }
 
 
-async def handle_function_call_request(decoded: dict, sts_ws: websockets.WebSocketClientProtocol):
+async def handle_function_call_request(decoded: dict, sts_ws: ClientConnection):
     """Execute each function in a FunctionCallRequest and send results back to Deepgram."""
     for function_call in decoded.get("functions", []):
         func_id = function_call.get("id", "unknown")
@@ -85,7 +88,7 @@ async def handle_function_call_request(decoded: dict, sts_ws: websockets.WebSock
             await sts_ws.send(json.dumps(err))
 
 
-async def deepgram_receiver(sts_ws: websockets.WebSocketClientProtocol, client_ws: WebSocket):
+async def deepgram_receiver(sts_ws: ClientConnection, client_ws: WebSocket):
     """Forward all Deepgram messages (JSON events + binary TTS audio) to the client."""
     try:
         async for message in sts_ws:
@@ -141,7 +144,7 @@ async def client_receiver(
         print(f"[Client] Unexpected error in client_receiver: {e}")
 
 
-async def deepgram_sender(sts_ws: websockets.WebSocketClientProtocol, audio_queue: asyncio.Queue):
+async def deepgram_sender(sts_ws: ClientConnection, audio_queue: asyncio.Queue):
     """Drain the audio queue and stream chunks to Deepgram."""
     try:
         while True:
@@ -151,7 +154,7 @@ async def deepgram_sender(sts_ws: websockets.WebSocketClientProtocol, audio_queu
         pass
 
 
-async def deepgram_keepalive(sts_ws: websockets.WebSocketClientProtocol, interval: float = 6.0):
+async def deepgram_keepalive(sts_ws: ClientConnection, interval: float = 6.0):
     """Send KeepAlive every 6 s — Deepgram disconnects after 8 s of silence."""
     try:
         while True:
@@ -183,6 +186,9 @@ async def websocket_handler(websocket: WebSocket):
         await websocket.close(code=4001, reason="Invalid or missing token")
         return
 
+    if not os.getenv("DEEPGRAM_API_KEY"):
+        await websocket.close(code=4003, reason="Deepgram is not configured")
+        return
     api_key = get_deepgram_api_key()
     config = load_config()
     audio_queue = asyncio.Queue()
@@ -198,7 +204,7 @@ async def websocket_handler(websocket: WebSocket):
             try:
                 sts_ws = await websockets.connect(
                     "wss://agent.deepgram.com/v1/agent/converse",
-                    subprotocols=["token", api_key],
+                    additional_headers={"Authorization": f"Token {api_key}"},
                     close_timeout=2,
                 )
             except Exception as e:
@@ -275,15 +281,6 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Ordera API", lifespan=lifespan)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-
 @app.post("/auth", response_model=AuthResponse)
 def auth(req: AuthRequest):
     """Validate access token and return it for the frontend to persist."""
@@ -297,7 +294,7 @@ def auth(req: AuthRequest):
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "live": bool(os.getenv("DEEPGRAM_API_KEY"))}
 
 
 @app.websocket("/ws")
@@ -306,6 +303,21 @@ async def ws_voice(websocket: WebSocket):
     await websocket_handler(websocket)
 
 
+class DemoMessage(AuthRequest):
+    content: str
+
+
+@app.post("/demo")
+def demo(req: DemoMessage):
+    if not validate_token(req.access_token):
+        raise HTTPException(status_code=401, detail="Invalid access token")
+    return {"content": reply(req.content)}
+
+
+public = Path(__file__).resolve().parents[1] / "voice_agents_frontend" / "public"
+app.mount("/", StaticFiles(directory=public, html=True), name="frontend")
+
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8080)
+    uvicorn.run(app, host="127.0.0.1", port=8080)

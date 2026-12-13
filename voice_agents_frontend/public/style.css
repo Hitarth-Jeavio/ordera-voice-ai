@@ -1,0 +1,31 @@
+*{box-sizing:border-box}
+body{margin:0;color:#263b32;background:#f5f3ec;font:16px/1.5 system-ui,sans-serif}
+main{max-width:800px;margin:auto;padding:0 4vw 40px}
+header,form,.controls{display:flex;align-items:center;gap:9px}
+header{justify-content:space-between;padding:24px 0}
+header b{font: bold 30px Georgia;letter-spacing:-1px}
+section{background:#fffefa;text-align:center;border:1px solid #deded4;border-radius:26px;padding:clamp(16px,4vw,36px);box-shadow:0 12px 42px #263b3208}
+.login{margin:10vh auto 0;max-width:510px}
+small,strong{color:#956038;font:bold 11px system-ui;letter-spacing:1.6px}
+h1{font:normal clamp(32px,5vw,50px) Georgia;letter-spacing:-1.6px;margin:10px 0}
+p{color:#58675f;font-size:14px}
+button,input{font:inherit;font-size:14px;border:1px solid #d7dcd6;background:transparent;border-radius:24px;padding:11px 17px;color:inherit}
+button{cursor:pointer;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+button:hover:enabled{background:#ecefe8}
+.primary{background:#225644;color:white;border-color:transparent}
+.primary:hover:enabled{background:#143d30}
+input{flex:1;min-width:0;background:white;font-size:16px}
+form{margin:16px 0 8px}
+.controls,.wave{justify-content:center;flex-wrap:wrap}
+.wave{height:98px;display:flex;align-items:center;gap:3px}
+i{width:5px;border-radius:5px;background:#cf724c}
+.moving i{animation:pulse .65s infinite alternate}
+@keyframes pulse{to{transform:scaleY(.3)}}
+@media(prefers-reduced-motion:reduce){.moving i{animation:none}}
+article{overflow:auto;max-height:32vh;margin:18px 0;padding:12px;background:#f6f6ef;border-radius:18px}
+article div{text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px}
+strong{display:block;margin-bottom:5px;text-transform:uppercase}
+.user{background:#e0ece3;border-radius:12px}
+a{color:#225644;margin-right:8px}
+[role=alert]{color:#9c3825}
