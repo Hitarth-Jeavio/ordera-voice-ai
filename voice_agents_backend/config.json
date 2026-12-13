@@ -1,0 +1,107 @@
+{
+  "type": "Settings",
+  "audio": {
+    "input": {
+      "encoding": "linear16",
+      "sample_rate": 16000
+    },
+    "output": {
+      "encoding": "linear16",
+      "sample_rate": 24000,
+      "container": "none"
+    }
+  },
+  "agent": {
+    "language": "en",
+    "listen": {
+      "provider": {
+        "type": "deepgram",
+        "model": "flux-general-en",
+        "eot_threshold": 0.7,
+        "eot_timeout_ms": 1000
+      }
+    },
+    "think": {
+      "provider": {
+        "type": "open_ai",
+        "model": "gpt-4o-mini",
+        "temperature": 0.7
+      },
+      "prompt": "You are a friendly restaurant assistant. Help guests with menu questions, table reservations, placing orders, and checking order status. Use the available tools when needed. Keep responses concise and conversational.",
+      "functions": [
+        {
+          "name": "get_menu",
+          "description": "Get menu items for a category. Use when the user asks about food options, dishes, or prices.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "category": {
+                "type": "string",
+                "enum": ["appetizers", "mains", "desserts", "all"],
+                "description": "Menu category to retrieve"
+              }
+            },
+            "required": ["category"]
+          }
+        },
+        {
+          "name": "check_table_availability",
+          "description": "Check available reservation times for a date and party size.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "description": "Requested date (e.g. 'Saturday' or '2025-06-14')"
+              },
+              "party_size": {
+                "type": "integer",
+                "description": "Number of guests"
+              }
+            },
+            "required": ["date", "party_size"]
+          }
+        },
+        {
+          "name": "place_order",
+          "description": "Place a food order for a table once the guest has confirmed their selection.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "List of dish names to order"
+              },
+              "table_number": {
+                "type": "integer",
+                "description": "Table number for the order"
+              }
+            },
+            "required": ["items", "table_number"]
+          }
+        },
+        {
+          "name": "get_order_status",
+          "description": "Check the current status of a placed order.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "order_id": {
+                "type": "string",
+                "description": "Order ID returned when the order was placed"
+              }
+            },
+            "required": ["order_id"]
+          }
+        }
+      ]
+    },
+    "speak": {
+      "provider": {
+        "type": "deepgram",
+        "model": "aura-asteria-en"
+      }
+    }
+  }
+}
