@@ -14,11 +14,21 @@ python3 -m venv .venv
 .venv/bin/python voice_agents_backend/main.py
 ```
 
-Select **Try with a demo token**. The original authentication stub accepts any nonblank token. Keep this app on localhost and never enter your Deepgram key in the sign-in form. Orders are simulated, shared in memory and reset on restart. Table searches only show availability.
+Select **Try with a demo token**. The original authentication stub accepts any nonblank token. Keep this app on localhost and never enter your Deepgram key in the sign-in form. Simulated orders persist across restarts. Each token maps to a guest via its SHA-256 digest. Everyone using the demo token shares the same guest and order history. This is demo authentication only. See the [14 tool commands](voice_agents_backend/README.md#restaurant-tools) for bookings, changes, history and bills.
+
+## SQLite viewer
+
+Open [View SQLite](http://127.0.0.1:8080/database) from the header while the server is running. Use [the menu link](http://127.0.0.1:8080/database#menu_items) to jump directly to menu items. This read-only development viewer exposes all local guests’ conversations and orders to anyone with access to the local browser. Keep it on localhost and do not proxy it publicly. Password hashes and token digests are omitted.
+
+## Local data
+
+Startup creates voice_agents_backend/voice_agent.db and seeds six fictional Ahmedabad restaurants with 72 dishes and 70 dining tables. Set VOICE_DB_PATH to an absolute path to use another SQLite file. Back up the file before changing the schema. Database files and SQLite sidecars are ignored by Git.
+
+Typed demo exchanges and live ConversationText events are stored locally in plaintext until deleted. Each demo request is a separate session. A live session spans one browser WebSocket connection. Audio is not stored in SQLite. Avoid sending sensitive information. See [database details](voice_agents_backend/README.md).
 
 ## Modes
 
-* Without a key, try “Show the menu”, “Table for 2”, “Order tiramisu for table 4” and “Status ORD-0001”. The demo matches simple phrases and uses browser speech synthesis. Speak uses browser speech recognition where supported, which may send audio to your browser provider and require internet. Typed messages work without speech services.
+* Without a key, select **Use scripted demo** and try “Show the menu”, “Table for 2”, “Order tiramisu for table 4” and “Status ORD-0001”. The demo matches simple phrases and uses browser speech synthesis. Speak uses browser speech recognition where supported, which may send audio to your browser provider and require internet. Typed messages work without speech services.
 * For live voice, copy `voice_agents_backend/.env.example` to `voice_agents_backend/.env`, enter DEEPGRAM_API_KEY and restart. Select **Start voice session** and grant microphone access. The server sends audio and messages to Deepgram. Usage may incur charges. Mute pauses microphone input, and End session releases the microphone. Live mode requires internet and an enabled Voice Agent account.
 * Record screen captures the selected screen or tab and any audio shared through the browser picker. Microphone audio is not mixed in separately. Download recordings before refreshing or signing out.
 
@@ -29,7 +39,6 @@ FastAPI serves voice_agents_frontend/public directly. The React 19.2.7 runtime i
 Run the following tests with Python dependencies installed and Node 22 or newer.
 
 ```sh
-.venv/bin/python -m pip install httpx
 (cd voice_agents_backend && ../.venv/bin/python -m unittest -v)
 node --test voice_agents_frontend/test.mjs
 ```

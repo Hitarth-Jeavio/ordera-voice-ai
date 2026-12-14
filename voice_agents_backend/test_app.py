@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import tempfile
 import unittest
 from unittest.mock import patch, AsyncMock
 
@@ -36,7 +37,13 @@ class FakeAgent:
 
 
 class Tests(unittest.TestCase):
-    client = TestClient(main.app)
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        env = patch.dict(os.environ, VOICE_DB_PATH=tmp.name + "/test.db")
+        env.start()
+        self.addCleanup(env.stop)
+        self.client = self.enterContext(TestClient(main.app))
 
     def test_assets(self):
         for asset in ["","app.js","react.js","style.css","voice.js","recording.js","mic.js"]:
@@ -56,9 +63,13 @@ class Tests(unittest.TestCase):
         def ask(text):
             return self.client.post("/demo",json={"access_token":"demo","content":text}).json()["content"]
         self.assertIn("Salmon",ask("Show the menu"))
-        self.assertIn("7:30",ask("Table for 2"))
+        self.assertIn("7:30",ask("Table for 2 tomorrow"))
         order = ask("Order tiramisu for table 4").split()[2]
         self.assertIn("received",ask("Status "+order))
+        with main.db.transaction() as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM sessions WHERE ended_at IS NOT NULL").fetchone()[0], 4)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM messages").fetchone()[0], 8)
+            self.assertEqual(db.execute("SELECT content FROM messages ORDER BY id LIMIT 1").fetchone()[0], "Show the menu")
 
     @patch.dict(os.environ, DEEPGRAM_API_KEY="test")
     def test_bridge(self):
@@ -70,3 +81,37 @@ class Tests(unittest.TestCase):
                 ws.send_json({"type":"InjectUserMessage","content":"desserts"})
                 self.assertEqual(ws.receive_json()["type"],"FunctionCallRequest")
                 self.assertIn("Tiramisu",ws.receive_json()["content"])
+
+
+class StreamingTests(unittest.IsolatedAsyncioTestCase):
+    async def test_audio_continues_during_slow_transcript_write(self):
+        import threading
+        writing = threading.Event()
+        release = threading.Event()
+        stored = []
+
+        def save(sid, role, content):
+            writing.set()
+            release.wait(3)
+            stored.append((sid, role, content))
+
+        async def incoming():
+            yield json.dumps(dict(type="ConversationText", role="user", content="hello"))
+            await asyncio.to_thread(writing.wait, 1)
+            yield json.dumps(dict(type="ConversationText", role="assistant", content="hi"))
+            yield b"audio"
+
+        queue = asyncio.Queue()
+        client = AsyncMock()
+        with patch.object(main.db, "log_message", save):
+            worker = asyncio.create_task(main.store_transcripts(1, queue))
+            try:
+                await asyncio.wait_for(main.deepgram_receiver(incoming(), client, queue), 2)
+                self.assertTrue(writing.is_set())
+                client.send_bytes.assert_awaited_once_with(b"audio")
+                self.assertEqual(stored, [])
+            finally:
+                release.set()
+                queue.put_nowait(None)
+                await worker
+        self.assertEqual(stored, [(1,"user","hello"), (1,"assistant","hi")])

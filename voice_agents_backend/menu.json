@@ -1,0 +1,588 @@
+[
+  {
+    "id": 1,
+    "name": "Oliva Courtyard",
+    "cuisine": "Italian",
+    "address": "Bodakdev, Ahmedabad, Gujarat",
+    "phone": "+91 00000 00001",
+    "email": "bookings1@ordera.example",
+    "opening_time": "11:30:00",
+    "closing_time": "23:00:00",
+    "capacities": [
+      2,
+      2,
+      4,
+      4,
+      4,
+      4,
+      6,
+      6,
+      8,
+      8
+    ],
+    "menu": [
+      {
+        "name": "Bruschetta",
+        "category": "appetizers",
+        "price_inr": 220,
+        "description": "Grilled sourdough with tomatoes, garlic and basil"
+      },
+      {
+        "name": "Calamari",
+        "category": "appetizers",
+        "price_inr": 390,
+        "description": "Crisp squid rings with lemon aioli"
+      },
+      {
+        "name": "Arancini",
+        "category": "appetizers",
+        "price_inr": 280,
+        "description": "Golden risotto balls stuffed with mozzarella"
+      },
+      {
+        "name": "Margherita Pizza",
+        "category": "mains",
+        "price_inr": 390,
+        "description": "Tomato, fresh mozzarella and basil on thin crust"
+      },
+      {
+        "name": "Pesto Penne",
+        "category": "mains",
+        "price_inr": 380,
+        "description": "Penne with basil pesto and toasted walnuts"
+      },
+      {
+        "name": "Mushroom Risotto",
+        "category": "mains",
+        "price_inr": 450,
+        "description": "Arborio rice with mushrooms and Parmesan"
+      },
+      {
+        "name": "Grilled Salmon",
+        "category": "mains",
+        "price_inr": 790,
+        "description": "Salmon with lemon butter and seasonal vegetables"
+      },
+      {
+        "name": "Spinach Ravioli",
+        "category": "mains",
+        "price_inr": 440,
+        "description": "Spinach and ricotta pasta with sage butter"
+      },
+      {
+        "name": "Chicken Lasagna",
+        "category": "mains",
+        "price_inr": 490,
+        "description": "Baked layers of chicken ragù and béchamel"
+      },
+      {
+        "name": "Spaghetti Arrabbiata",
+        "category": "mains",
+        "price_inr": 360,
+        "description": "Spaghetti in a spicy tomato and garlic sauce"
+      },
+      {
+        "name": "Tiramisu",
+        "category": "desserts",
+        "price_inr": 290,
+        "description": "Coffee-soaked sponge layered with mascarpone"
+      },
+      {
+        "name": "Panna Cotta",
+        "category": "desserts",
+        "price_inr": 250,
+        "description": "Vanilla cream with berry compote"
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Kesar Angan",
+    "cuisine": "North Indian",
+    "address": "Sindhu Bhavan Road, Ahmedabad, Gujarat",
+    "phone": "+91 00000 00002",
+    "email": "bookings2@ordera.example",
+    "opening_time": "11:00:00",
+    "closing_time": "23:00:00",
+    "capacities": [
+      2,
+      2,
+      2,
+      2,
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      6,
+      6,
+      6,
+      6,
+      8,
+      8,
+      10,
+      10
+    ],
+    "menu": [
+      {
+        "name": "Paneer Tikka",
+        "category": "appetizers",
+        "price_inr": 280,
+        "description": "Tandoor-roasted cottage cheese with peppers"
+      },
+      {
+        "name": "Hara Bhara Kebab",
+        "category": "appetizers",
+        "price_inr": 220,
+        "description": "Spinach and pea patties with mint chutney"
+      },
+      {
+        "name": "Chicken Tikka",
+        "category": "appetizers",
+        "price_inr": 340,
+        "description": "Yogurt-marinated chicken roasted in the tandoor"
+      },
+      {
+        "name": "Paneer Butter Masala",
+        "category": "mains",
+        "price_inr": 320,
+        "description": "Cottage cheese in a creamy tomato gravy"
+      },
+      {
+        "name": "Dal Makhani",
+        "category": "mains",
+        "price_inr": 250,
+        "description": "Slow-cooked black lentils with butter"
+      },
+      {
+        "name": "Butter Chicken",
+        "category": "mains",
+        "price_inr": 380,
+        "description": "Smoky chicken in tomato and fenugreek gravy"
+      },
+      {
+        "name": "Mutton Rogan Josh",
+        "category": "mains",
+        "price_inr": 480,
+        "description": "Kashmiri-style mutton curry with aromatic spices"
+      },
+      {
+        "name": "Garlic Naan",
+        "category": "mains",
+        "price_inr": 90,
+        "description": "Tandoor bread topped with garlic and coriander"
+      },
+      {
+        "name": "Jeera Rice",
+        "category": "mains",
+        "price_inr": 180,
+        "description": "Basmati rice tempered with cumin"
+      },
+      {
+        "name": "Chicken Dum Biryani",
+        "category": "mains",
+        "price_inr": 360,
+        "description": "Layered saffron rice and slow-cooked chicken"
+      },
+      {
+        "name": "Gulab Jamun",
+        "category": "desserts",
+        "price_inr": 100,
+        "description": "Two warm milk dumplings in cardamom syrup"
+      },
+      {
+        "name": "Rasmalai",
+        "category": "desserts",
+        "price_inr": 140,
+        "description": "Soft chhena patties in saffron milk"
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Pol ni Rasoi",
+    "cuisine": "Gujarati vegetarian",
+    "address": "Navrangpura, Ahmedabad, Gujarat",
+    "phone": "+91 00000 00003",
+    "email": "bookings3@ordera.example",
+    "opening_time": "10:30:00",
+    "closing_time": "23:00:00",
+    "capacities": [
+      2,
+      2,
+      4,
+      4,
+      4,
+      4,
+      6,
+      6,
+      6,
+      8,
+      8,
+      10
+    ],
+    "menu": [
+      {
+        "name": "Khandvi",
+        "category": "appetizers",
+        "price_inr": 130,
+        "description": "Rolled gram flour and yogurt ribbons with coconut"
+      },
+      {
+        "name": "Nylon Khaman",
+        "category": "appetizers",
+        "price_inr": 110,
+        "description": "Steamed gram flour cakes with mustard tempering"
+      },
+      {
+        "name": "Patra",
+        "category": "appetizers",
+        "price_inr": 140,
+        "description": "Colocasia leaves rolled with spiced gram flour"
+      },
+      {
+        "name": "Gujarati Thali",
+        "category": "mains",
+        "price_inr": 390,
+        "description": "Rotli, two shaak, dal, rice, farsan and sweet"
+      },
+      {
+        "name": "Undhiyu Puri",
+        "category": "mains",
+        "price_inr": 320,
+        "description": "Mixed vegetables and fenugreek dumplings with puris"
+      },
+      {
+        "name": "Sev Tameta",
+        "category": "mains",
+        "price_inr": 190,
+        "description": "Sweet and tangy tomato curry with crisp sev"
+      },
+      {
+        "name": "Bajra Rotla",
+        "category": "mains",
+        "price_inr": 60,
+        "description": "Pearl millet flatbread brushed with ghee"
+      },
+      {
+        "name": "Dal Dhokli",
+        "category": "mains",
+        "price_inr": 210,
+        "description": "Wheat dumplings simmered in sweet and sour dal"
+      },
+      {
+        "name": "Khichdi Kadhi",
+        "category": "mains",
+        "price_inr": 230,
+        "description": "Rice and lentil khichdi with yogurt kadhi"
+      },
+      {
+        "name": "Thepla Platter",
+        "category": "mains",
+        "price_inr": 170,
+        "description": "Fenugreek flatbreads with curd and pickle"
+      },
+      {
+        "name": "Mohanthal",
+        "category": "desserts",
+        "price_inr": 120,
+        "description": "Roasted gram flour fudge with cardamom"
+      },
+      {
+        "name": "Shrikhand",
+        "category": "desserts",
+        "price_inr": 130,
+        "description": "Sweet strained yogurt with saffron"
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "name": "Curry Leaf Tiffin",
+    "cuisine": "South Indian vegetarian",
+    "address": "Vastrapur, Ahmedabad, Gujarat",
+    "phone": "+91 00000 00004",
+    "email": "bookings4@ordera.example",
+    "opening_time": "07:30:00",
+    "closing_time": "23:00:00",
+    "capacities": [
+      2,
+      2,
+      2,
+      2,
+      4,
+      4,
+      4,
+      4,
+      6,
+      6
+    ],
+    "menu": [
+      {
+        "name": "Mini Idli",
+        "category": "appetizers",
+        "price_inr": 130,
+        "description": "Bite-sized rice cakes in hot sambar"
+      },
+      {
+        "name": "Medu Vada",
+        "category": "appetizers",
+        "price_inr": 140,
+        "description": "Two crisp lentil fritters with coconut chutney"
+      },
+      {
+        "name": "Podi Paniyaram",
+        "category": "appetizers",
+        "price_inr": 160,
+        "description": "Pan-roasted rice dumplings tossed in podi"
+      },
+      {
+        "name": "Masala Dosa",
+        "category": "mains",
+        "price_inr": 190,
+        "description": "Crisp dosa filled with potato masala"
+      },
+      {
+        "name": "Mysore Dosa",
+        "category": "mains",
+        "price_inr": 220,
+        "description": "Dosa with red chutney and potato filling"
+      },
+      {
+        "name": "Onion Uttapam",
+        "category": "mains",
+        "price_inr": 180,
+        "description": "Thick rice pancake with onions and green chillies"
+      },
+      {
+        "name": "Ven Pongal",
+        "category": "mains",
+        "price_inr": 170,
+        "description": "Rice and moong dal with pepper and cashews"
+      },
+      {
+        "name": "Lemon Rice",
+        "category": "mains",
+        "price_inr": 160,
+        "description": "Turmeric rice with lemon, peanuts and curry leaves"
+      },
+      {
+        "name": "Appam and Stew",
+        "category": "mains",
+        "price_inr": 260,
+        "description": "Two appams with coconut vegetable stew"
+      },
+      {
+        "name": "South Indian Meals",
+        "category": "mains",
+        "price_inr": 310,
+        "description": "Rice, sambar, rasam, poriyal, curd and papad"
+      },
+      {
+        "name": "Semiya Payasam",
+        "category": "desserts",
+        "price_inr": 120,
+        "description": "Vermicelli pudding with roasted cashews"
+      },
+      {
+        "name": "Kesari Bath",
+        "category": "desserts",
+        "price_inr": 110,
+        "description": "Cardamom semolina sweet with ghee"
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "name": "Wok and Willow",
+    "cuisine": "Indo-Chinese and Thai",
+    "address": "Prahlad Nagar, Ahmedabad, Gujarat",
+    "phone": "+91 00000 00005",
+    "email": "bookings5@ordera.example",
+    "opening_time": "12:00:00",
+    "closing_time": "23:00:00",
+    "capacities": [
+      2,
+      2,
+      2,
+      4,
+      4,
+      4,
+      4,
+      6,
+      6,
+      8,
+      8
+    ],
+    "menu": [
+      {
+        "name": "Chilli Paneer",
+        "category": "appetizers",
+        "price_inr": 280,
+        "description": "Cottage cheese tossed with peppers and soy"
+      },
+      {
+        "name": "Chicken Momos",
+        "category": "appetizers",
+        "price_inr": 260,
+        "description": "Steamed chicken dumplings with chilli dip"
+      },
+      {
+        "name": "Crispy Corn",
+        "category": "appetizers",
+        "price_inr": 200,
+        "description": "Fried corn tossed with spring onion and pepper"
+      },
+      {
+        "name": "Veg Hakka Noodles",
+        "category": "mains",
+        "price_inr": 220,
+        "description": "Wok-fried noodles with shredded vegetables"
+      },
+      {
+        "name": "Veg Manchurian",
+        "category": "mains",
+        "price_inr": 240,
+        "description": "Vegetable dumplings in ginger garlic gravy"
+      },
+      {
+        "name": "Schezwan Fried Rice",
+        "category": "mains",
+        "price_inr": 250,
+        "description": "Fried rice with spicy red chilli paste"
+      },
+      {
+        "name": "Chilli Chicken",
+        "category": "mains",
+        "price_inr": 320,
+        "description": "Chicken with green chillies and bell peppers"
+      },
+      {
+        "name": "Thai Green Curry",
+        "category": "mains",
+        "price_inr": 390,
+        "description": "Vegetables in coconut curry with jasmine rice"
+      },
+      {
+        "name": "Prawn Pad Thai",
+        "category": "mains",
+        "price_inr": 460,
+        "description": "Rice noodles with prawns, egg, peanuts and tamarind"
+      },
+      {
+        "name": "Basil Chicken Rice",
+        "category": "mains",
+        "price_inr": 360,
+        "description": "Stir-fried chicken with holy basil and rice"
+      },
+      {
+        "name": "Mango Sticky Rice",
+        "category": "desserts",
+        "price_inr": 220,
+        "description": "Sweet coconut rice with mango"
+      },
+      {
+        "name": "Honey Noodles",
+        "category": "desserts",
+        "price_inr": 180,
+        "description": "Crispy noodles with honey and vanilla ice cream"
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "name": "Saffron Atlas",
+    "cuisine": "Mediterranean and Middle Eastern",
+    "address": "Ambawadi, Ahmedabad, Gujarat",
+    "phone": "+91 00000 00006",
+    "email": "bookings6@ordera.example",
+    "opening_time": "11:30:00",
+    "closing_time": "23:00:00",
+    "capacities": [
+      2,
+      2,
+      2,
+      4,
+      4,
+      4,
+      6,
+      6,
+      8
+    ],
+    "menu": [
+      {
+        "name": "Hummus and Pita",
+        "category": "appetizers",
+        "price_inr": 240,
+        "description": "Chickpea and tahini dip with warm pita"
+      },
+      {
+        "name": "Falafel",
+        "category": "appetizers",
+        "price_inr": 230,
+        "description": "Crispy chickpea fritters with parsley and tahini"
+      },
+      {
+        "name": "Baba Ganoush",
+        "category": "appetizers",
+        "price_inr": 250,
+        "description": "Smoky roasted aubergine dip with flatbread"
+      },
+      {
+        "name": "Falafel Wrap",
+        "category": "mains",
+        "price_inr": 290,
+        "description": "Falafel, pickles, lettuce and garlic tahini"
+      },
+      {
+        "name": "Chicken Shawarma",
+        "category": "mains",
+        "price_inr": 340,
+        "description": "Spiced chicken in pita with toum and pickles"
+      },
+      {
+        "name": "Mezze Platter",
+        "category": "mains",
+        "price_inr": 490,
+        "description": "Hummus, muhammara, falafel, olives and pita"
+      },
+      {
+        "name": "Lamb Kofta",
+        "category": "mains",
+        "price_inr": 520,
+        "description": "Grilled lamb skewers with herbed rice"
+      },
+      {
+        "name": "Shakshuka",
+        "category": "mains",
+        "price_inr": 310,
+        "description": "Eggs poached in spiced tomato and pepper sauce"
+      },
+      {
+        "name": "Halloumi Bowl",
+        "category": "mains",
+        "price_inr": 390,
+        "description": "Grilled halloumi with couscous and vegetables"
+      },
+      {
+        "name": "Chicken Shish Tawook",
+        "category": "mains",
+        "price_inr": 430,
+        "description": "Lemon garlic chicken skewers with rice and salad"
+      },
+      {
+        "name": "Baklava",
+        "category": "desserts",
+        "price_inr": 210,
+        "description": "Layered pastry with pistachios and syrup"
+      },
+      {
+        "name": "Kunafa",
+        "category": "desserts",
+        "price_inr": 270,
+        "description": "Crispy shredded pastry with cheese and rose syrup"
+      }
+    ]
+  }
+]

@@ -12,11 +12,14 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from demo import reply
-from pydantic import BaseModel
+from viewer import router as viewer_router
+import database as db
+from pydantic import BaseModel, Field
 
 from restaurant_functions import FUNCTION_MAP
 
-load_dotenv()
+# Uvicorn's reload worker can start from the project root.
+load_dotenv(Path(__file__).resolve().with_name(".env"))
 
 
 # ---------------------------------------------------------------------------
@@ -57,7 +60,7 @@ def load_config() -> dict:
 async def execute_function_call(func_name: str, arguments: dict):
     """Dispatch a Deepgram function-call to the local FUNCTION_MAP (sync or async)."""
     if func_name in FUNCTION_MAP:
-        result = FUNCTION_MAP[func_name](**arguments)
+        result = await asyncio.to_thread(FUNCTION_MAP[func_name], **arguments)
         if asyncio.iscoroutine(result):
             result = await result
         return result
@@ -88,7 +91,16 @@ async def handle_function_call_request(decoded: dict, sts_ws: ClientConnection):
             await sts_ws.send(json.dumps(err))
 
 
-async def deepgram_receiver(sts_ws: ClientConnection, client_ws: WebSocket):
+async def store_transcripts(session_id: int, messages: asyncio.Queue):
+    """Persist in arrival order without delaying the next audio frame."""
+    while (entry := await messages.get()) is not None:
+        try:
+            await asyncio.to_thread(db.log_message, session_id, *entry)
+        except Exception as exc:
+            print(f"[DB] Could not save transcript: {type(exc).__name__}")
+
+
+async def deepgram_receiver(sts_ws: ClientConnection, client_ws: WebSocket, messages: asyncio.Queue):
     """Forward all Deepgram messages (JSON events + binary TTS audio) to the client."""
     try:
         async for message in sts_ws:
@@ -101,6 +113,8 @@ async def deepgram_receiver(sts_ws: ClientConnection, client_ws: WebSocket):
                 except Exception as e:
                     print(f"[DG→Client] Error forwarding JSON to client: {e}")
                     return
+                if msg_type == "ConversationText":
+                    messages.put_nowait((decoded.get("role"), decoded.get("content")))
                 if msg_type == "FunctionCallRequest":
                     await handle_function_call_request(decoded, sts_ws)
             else:
@@ -191,6 +205,12 @@ async def websocket_handler(websocket: WebSocket):
         return
     api_key = get_deepgram_api_key()
     config = load_config()
+    base_prompt = config["agent"]["think"]["prompt"]
+    db.current_user.set(await asyncio.to_thread(db.identify, token))
+    session_id = await asyncio.to_thread(db.start_session)
+    db.current_session.set(session_id)
+    messages = asyncio.Queue()
+    writer = asyncio.create_task(store_transcripts(session_id, messages))
     audio_queue = asyncio.Queue()
     sts_ws_ref = [None]
 
@@ -204,7 +224,7 @@ async def websocket_handler(websocket: WebSocket):
             try:
                 sts_ws = await websockets.connect(
                     "wss://agent.deepgram.com/v1/agent/converse",
-                    additional_headers={"Authorization": f"Token {api_key}"},
+                    subprotocols=["token", api_key],
                     close_timeout=2,
                 )
             except Exception as e:
@@ -217,10 +237,15 @@ async def websocket_handler(websocket: WebSocket):
 
             print(f"[WS] Deepgram session {dg_session} connected, sending config")
             sts_ws_ref[0] = sts_ws
+            active = await asyncio.to_thread(db.selected_restaurant)
+            config["agent"]["think"]["prompt"] = (
+                f"{base_prompt}\nCurrent restaurant at connection time: {active['name']} "
+                f"(ID {active['id']}). A successful selection supersedes it."
+            )
             await sts_ws.send(json.dumps(config))
 
             sender = asyncio.create_task(deepgram_sender(sts_ws, audio_queue))
-            receiver = asyncio.create_task(deepgram_receiver(sts_ws, websocket))
+            receiver = asyncio.create_task(deepgram_receiver(sts_ws, websocket, messages))
             keepalive = asyncio.create_task(deepgram_keepalive(sts_ws))
 
             done, pending = await asyncio.wait(
@@ -237,6 +262,7 @@ async def websocket_handler(websocket: WebSocket):
                     print(f"[WS] Task exception: {t.exception()}")
 
             await _cancel(keepalive)
+            await _cancel(receiver)
             await _cancel(sender)
             sts_ws_ref[0] = None
             try:
@@ -265,10 +291,13 @@ async def websocket_handler(websocket: WebSocket):
     finally:
         print("[WS] Cleaning up — closing client WebSocket")
         await _cancel(client_rec)
+        messages.put_nowait(None)
         try:
             await websocket.close()
         except Exception:
             pass
+        await writer
+        await asyncio.to_thread(db.end_session, session_id)
 
 
 # ---------------------------------------------------------------------------
@@ -277,10 +306,14 @@ async def websocket_handler(websocket: WebSocket):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    db.initialize()
     yield
 
 
 app = FastAPI(title="Ordera API", lifespan=lifespan)
+app.include_router(viewer_router)
+
+
 @app.post("/auth", response_model=AuthResponse)
 def auth(req: AuthRequest):
     """Validate access token and return it for the frontend to persist."""
@@ -288,7 +321,7 @@ def auth(req: AuthRequest):
         raise HTTPException(status_code=401, detail="Invalid access token")
     return AuthResponse(
         access_token=req.access_token.strip(),
-        user_id="user_1",
+        user_id=f"user_{db.identify(req.access_token)}",
     )
 
 
@@ -305,13 +338,26 @@ async def ws_voice(websocket: WebSocket):
 
 class DemoMessage(AuthRequest):
     content: str
+    restaurant_id: int | None = Field(default=None, gt=0, lt=2**63)
 
 
 @app.post("/demo")
 def demo(req: DemoMessage):
     if not validate_token(req.access_token):
         raise HTTPException(status_code=401, detail="Invalid access token")
-    return {"content": reply(req.content)}
+    db.current_user.set(db.identify(req.access_token))
+    try:
+        session_id = db.start_session(req.restaurant_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    db.current_session.set(session_id)
+    try:
+        db.log_message(session_id, "user", req.content)
+        content = reply(req.content)
+        db.log_message(session_id, "assistant", content)
+        return {"content": content, "restaurant_id": db.selected_restaurant()["id"]}
+    finally:
+        db.end_session(session_id)
 
 
 public = Path(__file__).resolve().parents[1] / "voice_agents_frontend" / "public"

@@ -25,7 +25,9 @@ function App() {
     } catch (e) { setError(e.message) }
   }
   return h('main',null,
-    h('header',null,h('b',null,'✳ Ordera'),token && button('Sign out',()=>{
+    h('header',null,h('b',{className:'brand'},h('img',{src:'/waveform.svg',width:34,height:34,alt:''}),'Ordera'),
+      h('a',{href:'/database',target:'_blank',rel:'noopener',style:{marginLeft:'auto'}},'View SQLite ↗'),
+      token && button('Sign out',()=>{
       delete sessionStorage.token
       setToken('')
     })),
@@ -43,6 +45,8 @@ function App() {
 
 function Conversation({token}) {
   const [live,setLive] = useState(null)
+  const demoRestaurant = useRef(null)
+  const [demo,setDemo] = useState(false)
   const [status,setStatus] = useState('Ready')
   const [lines,setLines] = useState([])
   const [draft,setDraft] = useState('')
@@ -54,7 +58,7 @@ function Conversation({token}) {
   const active = useRef(true), recorder = useRef(null), urls = useRef(new Set())
   const connected = ['Listening','Muted'].includes(status)
   useEffect(()=>{
-    request('/health').then(data=>setLive(data.live)).catch(e=>setError(e.message))
+    request('/health').then(data=>setLive(data.live === true)).catch(e=>setError(e.message))
     function close() {
       session.current?.stop()
       recognition.current?.abort()
@@ -81,12 +85,12 @@ function Conversation({token}) {
     setError('')
     setStatus('Connecting…')
     try {
-      session.current=liveSession(token,()=>setStatus('Listening'),line,end)
+      session.current=liveSession(token,muted=>setStatus(muted?'Muted':'Listening'),line,end,()=>setStatus('Reconnecting…'))
     } catch(e) { end(e.message) }
   }
   async function send(text) {
     const content=text.trim()
-    if (!content || busy) return
+    if (!content || busy || (!live && !demo)) return
     setError('')
     setDraft('')
     if (live) {
@@ -96,7 +100,8 @@ function Conversation({token}) {
     line('user',content)
     setBusy(true)
     try {
-      const result=await request('/demo',{access_token:token,content})
+      const result=await request('/demo',{access_token:token,content,restaurant_id:demoRestaurant.current})
+      demoRestaurant.current=result.restaurant_id
       if (!active.current) return
       line('assistant',result.content)
       if (window.speechSynthesis) {
@@ -135,6 +140,15 @@ function Conversation({token}) {
       setCapture(controller)
     } catch(e) { setError(e.message) }
   }
+  if (live===false && !demo) {
+    return h('section',null,
+      h('small',null,'LIVE VOICE UNAVAILABLE'),
+      h('h1',null,'Deepgram key missing'),
+      h('p',null,'Set DEEPGRAM_API_KEY in voice_agents_backend/.env and restart the server.'),
+      button('Check again',()=>window.location.reload(),false,'primary'),
+      h('p',null,'The optional demo uses scripted commands and your browser’s voice.'),
+      button('Use scripted demo',()=>setDemo(true)))
+  }
   const disabled=busy || live===null || (live ? !connected : status==='Listening')
   return h('section',null,
     h('small',null,live===null?'CONNECTING':live?'DEEPGRAM VOICE AGENT':'DEMO · SAMPLE ORDERS ONLY'),
@@ -150,10 +164,11 @@ function Conversation({token}) {
       live===false && window.speechSynthesis && button('Stop audio',()=>speechSynthesis.cancel()),
       navigator.mediaDevices?.getDisplayMedia && window.MediaRecorder && button(capture?'Stop recording':'Record screen',record)),
     h('p',{role:'status'},status),
+    h('small',null,'Transcripts are saved on this server. Avoid sharing sensitive information.'),
     error && h('p',{role:'alert'},error),
     h('article',{ref:log,role:'log'},lines.length===0 ? h('p',null,'Ask about a dish or try one of these questions.') :
       lines.map(({role,content},key)=>h('div',{key,className:role},h('strong',null,role==='user'?'You':'Ordera'),content))),
-    h('div',{className:'controls'},...['Show the menu','Table for 2','Desserts'].map(t=>button(t,()=>send(t),disabled))),
+    h('div',{className:'controls'},...['List restaurants','Show the menu','Table for 2','Desserts'].map(t=>button(t,()=>send(t),disabled))),
     h('form',{onSubmit:e=>{e.preventDefault();send(draft)}},
       h('input',{value:draft,onChange:e=>setDraft(e.target.value),placeholder:'Type a message…','aria-label':'Message'}),
       h('button',{className:'primary',disabled:disabled||!draft.trim()},'Send ↑')),

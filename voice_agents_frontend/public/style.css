@@ -3,7 +3,7 @@ body{margin:0;color:#263b32;background:#f5f3ec;font:16px/1.5 system-ui,sans-seri
 main{max-width:800px;margin:auto;padding:0 4vw 40px}
 header,form,.controls{display:flex;align-items:center;gap:9px}
 header{justify-content:space-between;padding:24px 0}
-header b{font: bold 30px Georgia;letter-spacing:-1px}
+.brand{display:inline-flex;align-items:center;gap:9px;font: bold 30px Georgia;letter-spacing:-1px}
 section{background:#fffefa;text-align:center;border:1px solid #deded4;border-radius:26px;padding:clamp(16px,4vw,36px);box-shadow:0 12px 42px #263b3208}
 .login{margin:10vh auto 0;max-width:510px}
 small,strong{color:#956038;font:bold 11px system-ui;letter-spacing:1.6px}

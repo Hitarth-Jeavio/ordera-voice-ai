@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="940" viewBox="0 0 1600 940" font-family="Arial, sans-serif">
+<title>Voice Agent — system architecture</title>
+<desc>React sends audio or text to FastAPI, which bridges a secure WebSocket to Deepgram. Deepgram can request restaurant functions from FastAPI. Speech and transcripts return to React. FastAPI stores sessions and transcripts in SQLite. Restaurant tools read and write restaurant data in the same database.</desc>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#101e36"/><stop offset="1" stop-color="#080e20"/></linearGradient><pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#32425e"/></pattern></defs>
+<rect width="1600" height="940" fill="url(#bg)"/><rect width="1600" height="940" fill="url(#dots)" opacity=".55"/>
+<path d="M79 83.0v14" stroke="#53e7ca" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M90 73.0v34" stroke="#53e7ca" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M101 64.0v52" stroke="#53e7ca" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M112 76.5v27" stroke="#53e7ca" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M123 58.0v64" stroke="#53e7ca" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M134 69.5v41" stroke="#53e7ca" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M145 80.0v20" stroke="#53e7ca" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="178" y="111" font-size="68" font-weight="700" text-anchor="start" fill="#f5f8ff">Voice Agent</text>
+<text x="1525" y="97" font-size="19" font-weight="700" text-anchor="end" fill="#b5c5df">SYSTEM ARCHITECTURE</text>
+<path d="M70 158H1530" stroke="#364762" stroke-width="1" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="70" y="218" width="350" height="380" rx="26" fill="#15243c" stroke="#40516c" stroke-width="1.5"/>
+<rect x="211" y="245" width="68" height="64" rx="18" fill="#102038" stroke="#53e7ca" stroke-width="1.5"/>
+<g transform="translate(245 277)">
+<path d="M-20 -15H20V14H-20ZM-20 -6H20M-12 -11h1m6 0h1M-6 20H6M0 14V20" stroke="#53e7ca" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<text x="245" y="355" font-size="35" font-weight="700" text-anchor="middle" fill="#f5f8ff">Frontend</text>
+<text x="245" y="388" font-size="21" font-weight="600" text-anchor="middle" fill="#53e7ca">React · Browser</text>
+<path d="M100 414h290" stroke="#354964" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="245" y="449" font-size="19" font-weight="700" text-anchor="middle" fill="#f5f8ff">Capture</text>
+<text x="245" y="475" font-size="19" font-weight="400" text-anchor="middle" fill="#b5c5df">Microphone or typed text</text>
+<text x="245" y="524" font-size="19" font-weight="700" text-anchor="middle" fill="#f5f8ff">Playback</text>
+<text x="245" y="550" font-size="19" font-weight="400" text-anchor="middle" fill="#b5c5df">Audio and live transcript</text>
+<rect x="625" y="218" width="350" height="380" rx="26" fill="#15243c" stroke="#40516c" stroke-width="1.5"/>
+<rect x="766" y="245" width="68" height="64" rx="18" fill="#102038" stroke="#77b8ff" stroke-width="1.5"/>
+<g transform="translate(800 277)">
+<path d="M-19 -17H19V-3H-19ZM-19 3H19V17H-19ZM-12 -10h3M-12 10h3" stroke="#77b8ff" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<text x="800" y="355" font-size="35" font-weight="700" text-anchor="middle" fill="#f5f8ff">Backend</text>
+<text x="800" y="388" font-size="21" font-weight="600" text-anchor="middle" fill="#77b8ff">Python · FastAPI</text>
+<path d="M655 414h290" stroke="#354964" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="800" y="449" font-size="19" font-weight="700" text-anchor="middle" fill="#f5f8ff">Session setup</text>
+<text x="800" y="475" font-size="19" font-weight="400" text-anchor="middle" fill="#b5c5df">POST /auth  ·  GET /health</text>
+<text x="800" y="524" font-size="19" font-weight="700" text-anchor="middle" fill="#f5f8ff">WebSocket bridge</text>
+<text x="800" y="550" font-size="19" font-weight="400" text-anchor="middle" fill="#b5c5df">Routes audio and events</text>
+<rect x="1180" y="218" width="350" height="380" rx="26" fill="#15243c" stroke="#40516c" stroke-width="1.5"/>
+<rect x="1321" y="245" width="68" height="64" rx="18" fill="#102038" stroke="#c8a4ff" stroke-width="1.5"/>
+<g transform="translate(1355 277)">
+<path d="M-20 -5V5M-12 -13V13M-4 -21V21M4 -10V10M12 -15V15M20 -4V4" stroke="#c8a4ff" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+</g>
+<text x="1355" y="355" font-size="35" font-weight="700" text-anchor="middle" fill="#f5f8ff">Deepgram</text>
+<text x="1355" y="388" font-size="21" font-weight="600" text-anchor="middle" fill="#c8a4ff">Voice Agent API</text>
+<path d="M1210 414h290" stroke="#354964" stroke-width="1.5" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1218" y="457" font-size="20" font-weight="700" text-anchor="start" fill="#c8a4ff">Listen</text>
+<text x="1492" y="457" font-size="20" font-weight="400" text-anchor="end" fill="#f5f8ff">Flux</text>
+<text x="1218" y="507" font-size="20" font-weight="700" text-anchor="start" fill="#c8a4ff">Think</text>
+<text x="1492" y="507" font-size="20" font-weight="400" text-anchor="end" fill="#f5f8ff">GPT-4o mini</text>
+<text x="1218" y="557" font-size="20" font-weight="700" text-anchor="start" fill="#c8a4ff">Speak</text>
+<text x="1492" y="557" font-size="20" font-weight="400" text-anchor="end" fill="#f5f8ff">Aura Asteria</text>
+<text x="522.5" y="297" font-size="19" font-weight="700" text-anchor="middle" fill="#53e7ca">Voice or text</text>
+<path d="M423.5 320L621.5 320" stroke="#53e7ca" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 0L-15 -8V8Z" transform="translate(621.5 320) rotate(0.0)" fill="#53e7ca"/>
+<text x="522.5" y="355" font-size="17" font-weight="400" text-anchor="middle" fill="#b5c5df">/ws</text>
+<text x="522.5" y="473" font-size="18" font-weight="700" text-anchor="middle" fill="#c8a4ff">Audio + transcript</text>
+<path d="M621.5 495L423.5 495" stroke="#c8a4ff" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 0L-15 -8V8Z" transform="translate(423.5 495) rotate(180.0)" fill="#c8a4ff"/>
+<text x="1077.5" y="297" font-size="19" font-weight="700" text-anchor="middle" fill="#53e7ca"><tspan x="1077.5" dy="-24">Audio, text</tspan><tspan x="1077.5" dy="24">&amp; tool results</tspan></text>
+<path d="M978.5 320L1176.5 320" stroke="#53e7ca" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 0L-15 -8V8Z" transform="translate(1176.5 320) rotate(0.0)" fill="#53e7ca"/>
+<text x="1077.5" y="355" font-size="17" font-weight="400" text-anchor="middle" fill="#b5c5df">Secure WebSocket</text>
+<text x="1077.5" y="473" font-size="18" font-weight="700" text-anchor="middle" fill="#c8a4ff"><tspan x="1077.5" dy="-24">Audio, events</tspan><tspan x="1077.5" dy="24">&amp; tool calls</tspan></text>
+<path d="M1176.5 495L978.5 495" stroke="#c8a4ff" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M0 0L-15 -8V8Z" transform="translate(978.5 495) rotate(180.0)" fill="#c8a4ff"/>
+<g fill="none" stroke-width="3" stroke-linejoin="round">
+<path d="M690 600V646Q690 656 680 656H415Q405 656 405 666V710" stroke="#ffca80"/>
+<path d="M910 600V646Q910 656 920 656H1185Q1195 656 1195 666V710" stroke="#77b8ff"/>
+<path d="M684 804H916" stroke="#53e7ca"/>
+</g>
+<path fill="#ffca80" d="M690 600l-8 15h16Z M405 710l-8 -15h16Z"/>
+<path fill="#77b8ff" d="M910 600l-8 15h16Z M1195 710l-8 -15h16Z"/>
+<path fill="#53e7ca" d="M684 804l15 -8v16Z M916 804l-15 -8v16Z"/>
+<g font-size="19" font-weight="700" text-anchor="middle">
+<text x="543" y="640" fill="#ffca80">Tool calls &amp; results</text>
+<text x="1054" y="640" fill="#77b8ff">Sessions &amp; transcripts</text>
+<text x="800" y="785" fill="#53e7ca">Read &amp; write</text>
+</g>
+<rect x="130" y="714" width="550" height="170" rx="23" fill="#1d293e" stroke="#987950" stroke-width="1.5"/>
+<rect x="920" y="714" width="550" height="170" rx="23" fill="#122d38" stroke="#368e86" stroke-width="1.5"/>
+<g stroke="#ffca80" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" transform="translate(235 760)">
+<path d="M-10 -10L-20 0L-10 10M10 -10L20 0L10 10M4 -15L-4 15"/>
+</g>
+<g transform="translate(1048 758)" stroke="#53e7ca" stroke-width="2.8" fill="none">
+<ellipse cy="-11" rx="17" ry="6"/><path d="M-17 -11V12C-17 21 17 21 17 12V-11M-17 0C-17 9 17 9 17 0"/>
+</g>
+<g font-size="29" font-weight="700">
+<text x="276" y="770" fill="#ffca80">Restaurant tools</text>
+<text x="1086" y="770" fill="#53e7ca">SQLite database</text>
+</g>
+<g text-anchor="middle" font-size="21">
+<text x="405" y="817" fill="#f5f8ff">Restaurant search · Menus · Reservations</text>
+<text x="405" y="851" fill="#b5c5df">Ordering · Order history · Billing</text>
+<text x="1195" y="817" fill="#f5f8ff">Restaurants · Tables · Menus · Reservations</text>
+<text x="1195" y="851" fill="#b5c5df">Orders · Order items · Users · Sessions · Messages</text>
+</g>
+</svg>

@@ -1,0 +1,29 @@
+main{max-width:1600px}
+.layout{display:grid;grid-template-columns:225px minmax(0,1fr);gap:24px;margin-top:26px}
+nav a,.bar{display:flex;align-items:center;gap:8px}
+nav a{justify-content:space-between;padding:11px 14px;border-radius:12px;text-decoration:none;font-size:15px;margin:0 0 4px}
+nav a:hover{background:#e0ece3}
+nav [aria-current]{background:#225644;color:white}
+nav span{font-size:13px;font-variant-numeric:tabular-nums}
+section{text-align:left;padding:20px;min-width:0}
+.bar>:first-child{margin-right:auto}
+h2{margin:0;overflow-wrap:anywhere;font-size:21px}
+input{margin:16px 0;width:100%;max-width:440px}
+.grid{overflow:auto;max-height:56vh;border:1px solid #deded4;border-radius:12px}
+table{border-spacing:0;width:100%;font-size:14px}
+th,td{padding:12px 15px;text-align:left;white-space:pre;vertical-align:top}
+th{position:sticky;top:0;background:#e0ece3}
+td{border-top:1px solid #ebece6;max-width:370px;white-space:pre-wrap;overflow-wrap:anywhere;min-width:max-content}
+td:first-child{font-variant-numeric:tabular-nums}
+td:not(:first-child){min-width:105px}
+tr:hover{background:#f6f6ef}
+em{color:#777}
+.grid+.bar{margin-top:12px}
+@media(max-width:850px){
+.layout{grid-template-columns:minmax(0,1fr);gap:12px}
+nav{display:flex;overflow:auto}
+nav a{white-space:nowrap}
+section{padding:12px}
+.bar{flex-wrap:wrap}
+button{padding:9px 13px}
+}
