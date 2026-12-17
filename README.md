@@ -4,9 +4,9 @@ React 19 and FastAPI restaurant voice assistant. The source archive was imported
 
 ## Run locally
 
-On this Mac, double-click Start.command or run `./Start.command` from this directory. Open http://127.0.0.1:8080 in Chrome. Stop the server with Control-C. The launcher uses the local Python environment when available. On a fresh machine use Python 3.11 with pip and internet access for the first install.
+On any OS run `python start.py` from this directory (use `py start.py` on Windows). It creates `.venv`, installs dependencies on first run and starts the server. Double-click Start.command on macOS or Start.bat on Windows for the same result. Open http://127.0.0.1:8080 in Chrome. Stop the server with Control-C. On a fresh machine use Python 3.11 or newer with pip and internet access for the first install.
 
-For a manual setup on macOS or Linux run these commands from the project directory.
+For a manual setup on macOS or Linux (on Windows use `.venv\Scripts\python.exe`) run these commands from the project directory.
 
 ```sh
 python3 -m venv .venv
