@@ -54,6 +54,15 @@ def _upgrade_orders(db, statements):
         raise RuntimeError("Order migration failed foreign key checks")
 
 
+def _add_missing_menu_items(db):
+    """Add dishes newly listed in menu.json to an already-seeded database."""
+    catalog = json.loads((ROOT / "menu.json").read_text(encoding="utf-8"))
+    db.executemany("""INSERT OR IGNORE INTO menu_items(restaurant_id,category,name,description,price_cents)
+                      SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM restaurants WHERE id=?)""",
+                   [(r["id"], i["category"], i["name"], i["description"], i["price_inr"] * 100, r["id"])
+                    for r in catalog for i in r["menu"]])
+
+
 def initialize():
     with transaction() as db:
         # Serialize first startup, including seeding, across worker processes.
@@ -62,6 +71,7 @@ def initialize():
         if version not in (0, 1, 2, 3):
             raise RuntimeError(f"Unsupported database version {version}")
         if version == 3 and db.execute("SELECT 1 FROM restaurants LIMIT 1").fetchone():
+            _add_missing_menu_items(db)
             return
         statements = [sql.strip() for sql in (ROOT / "schema.sql").read_text().split(";") if sql.strip()]
         if version == 0:

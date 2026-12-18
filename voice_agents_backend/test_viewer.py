@@ -29,7 +29,7 @@ class ViewerTests(unittest.IsolatedAsyncioTestCase):
                 data = response.json()
                 self.assertEqual(data["table"], table)
                 self.assertEqual(data["counts"][table], len(data["rows"]))
-                self.assertEqual(data["counts"]["menu_items"],72)
+                self.assertEqual(data["counts"]["menu_items"],78)
                 self.assertNotIn("password_hash",data["columns"])
                 self.assertNotIn("token_digest",data["columns"])
             self.assertEqual((await client.get("/api/database/sqlite_master")).status_code,404)

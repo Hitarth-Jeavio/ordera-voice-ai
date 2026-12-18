@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+import time
 from contextlib import asynccontextmanager
 
 import websockets
@@ -57,6 +58,9 @@ def load_config() -> dict:
         return json.load(f)
 
 
+MAX_REPLAYED_MESSAGES = 30
+
+
 async def execute_function_call(func_name: str, arguments: dict):
     """Dispatch a Deepgram function-call to the local FUNCTION_MAP (sync or async)."""
     if func_name in FUNCTION_MAP:
@@ -76,6 +80,10 @@ def create_function_call_response(func_id: str, func_name: str, result) -> dict:
     }
 
 
+def _ms(start: float) -> int:
+    return round((time.monotonic() - start) * 1000)
+
+
 async def handle_function_call_request(decoded: dict, sts_ws: ClientConnection):
     """Execute each function in a FunctionCallRequest and send results back to Deepgram."""
     for function_call in decoded.get("functions", []):
@@ -83,7 +91,9 @@ async def handle_function_call_request(decoded: dict, sts_ws: ClientConnection):
         func_name = function_call.get("name", "unknown")
         try:
             arguments = json.loads(function_call.get("arguments", "{}"))
+            started = time.monotonic()
             result = await execute_function_call(func_name, arguments)
+            print(f"[LAT] tool {func_name} took {_ms(started)} ms")
             msg = create_function_call_response(func_id, func_name, result)
             await sts_ws.send(json.dumps(msg))
         except Exception as e:
@@ -100,8 +110,11 @@ async def store_transcripts(session_id: int, messages: asyncio.Queue):
             print(f"[DB] Could not save transcript: {type(exc).__name__}")
 
 
-async def deepgram_receiver(sts_ws: ClientConnection, client_ws: WebSocket, messages: asyncio.Queue):
+async def deepgram_receiver(sts_ws: ClientConnection, client_ws: WebSocket, messages: asyncio.Queue,
+                            history: list | None = None):
     """Forward all Deepgram messages (JSON events + binary TTS audio) to the client."""
+    tool_tasks: set[asyncio.Task] = set()
+    user_done = None  # when the guest's last turn was transcribed, to time the first audio back
     try:
         async for message in sts_ws:
             if isinstance(message, str):
@@ -114,10 +127,24 @@ async def deepgram_receiver(sts_ws: ClientConnection, client_ws: WebSocket, mess
                     print(f"[DG→Client] Error forwarding JSON to client: {e}")
                     return
                 if msg_type == "ConversationText":
-                    messages.put_nowait((decoded.get("role"), decoded.get("content")))
+                    role, content = decoded.get("role"), decoded.get("content")
+                    messages.put_nowait((role, content))
+                    if history is not None and role in ("user", "assistant") and content:
+                        history.append({"type": "History", "role": role, "content": content})
+                    if role == "user":
+                        user_done = time.monotonic()
+                if msg_type == "AgentStartedSpeaking":
+                    print("[LAT] agent latency (s) from Deepgram: "
+                          + ", ".join(f"{k}={decoded[k]}" for k in ("total_latency", "tts_latency", "ttt_latency") if k in decoded))
                 if msg_type == "FunctionCallRequest":
-                    await handle_function_call_request(decoded, sts_ws)
+                    # Run tools in the background so audio/events keep flowing meanwhile.
+                    task = asyncio.create_task(handle_function_call_request(decoded, sts_ws))
+                    tool_tasks.add(task)
+                    task.add_done_callback(tool_tasks.discard)
             else:
+                if user_done is not None:
+                    print(f"[LAT] guest finished -> first agent audio: {_ms(user_done)} ms")
+                    user_done = None
                 try:
                     await client_ws.send_bytes(message)
                 except Exception as e:
@@ -127,6 +154,9 @@ async def deepgram_receiver(sts_ws: ClientConnection, client_ws: WebSocket, mess
         print(f"[DG] Deepgram connection closed: {e}")
     except Exception as e:
         print(f"[DG] Unexpected error in deepgram_receiver: {e}")
+    finally:
+        for task in tool_tasks:
+            task.cancel()
 
 
 async def client_receiver(
@@ -213,6 +243,7 @@ async def websocket_handler(websocket: WebSocket):
     writer = asyncio.create_task(store_transcripts(session_id, messages))
     audio_queue = asyncio.Queue()
     sts_ws_ref = [None]
+    history: list[dict] = []  # conversation so far, replayed if Deepgram reconnects
 
     client_rec = asyncio.create_task(client_receiver(websocket, sts_ws_ref, audio_queue))
 
@@ -242,10 +273,12 @@ async def websocket_handler(websocket: WebSocket):
                 f"{base_prompt}\nCurrent restaurant at connection time: {active['name']} "
                 f"(ID {active['id']}). A successful selection supersedes it."
             )
+            if history:
+                config["agent"]["context"] = {"messages": history[-MAX_REPLAYED_MESSAGES:]}
             await sts_ws.send(json.dumps(config))
 
             sender = asyncio.create_task(deepgram_sender(sts_ws, audio_queue))
-            receiver = asyncio.create_task(deepgram_receiver(sts_ws, websocket, messages))
+            receiver = asyncio.create_task(deepgram_receiver(sts_ws, websocket, messages, history))
             keepalive = asyncio.create_task(deepgram_keepalive(sts_ws))
 
             done, pending = await asyncio.wait(

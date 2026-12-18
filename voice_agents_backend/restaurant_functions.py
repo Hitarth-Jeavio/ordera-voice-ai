@@ -57,8 +57,10 @@ def select_restaurant(restaurant_id: int) -> dict:
 def get_menu(category: str) -> dict:
     menu = {}
     with transaction() as db:
+        # Ice cream is listed first within its category.
         for item in db.execute("""SELECT * FROM menu_items WHERE restaurant_id=?
-                                  AND is_available=1 ORDER BY id""", (selected_id(db),)):
+                                  AND is_available=1
+                                  ORDER BY name NOT LIKE '%Ice Cream', id""", (selected_id(db),)):
             rupees, paise = divmod(item["price_cents"], 100)
             price = f"₹{rupees}" + (f".{paise:02}" if paise else "")
             menu.setdefault(item["category"], []).append(
@@ -218,6 +220,9 @@ def _fulfillment(db, order_type, table_number, reservation_id, delivery_address)
     return table["id"], None, None
 
 
+DUPLICATE_WINDOW_SECONDS = 60
+
+
 def _save_order(items, *, table_number=None, order_id=None, order_type="dine_in",
                 reservation_id=None, delivery_address=None):
     if (not isinstance(items, list) or not 1 <= len(items) <= 100
@@ -246,6 +251,19 @@ def _save_order(items, *, table_number=None, order_id=None, order_type="dine_in"
             lines.append((dish["id"], qty, previous.get(dish["id"], dish["price_cents"])))
         total = sum(qty * price for _, qty, price in lines)
         if order_id is None:
+            # A retry or model slip must not place the same order twice in quick succession.
+            wanted = sorted((dish, qty) for dish, qty, _ in lines)
+            for recent in db.execute("""SELECT id FROM orders WHERE restaurant_id=? AND user_id=?
+                    AND status='received' AND order_type=? AND table_id IS ? AND reservation_id IS ?
+                    AND delivery_address IS ? AND created_at >= datetime('now', ?)""",
+                    (selected_id(db), current_user.get(), order_type, table_id, rid, address,
+                     f"-{DUPLICATE_WINDOW_SECONDS} seconds")).fetchall():
+                have = sorted((row["menu_item_id"], row["quantity"]) for row in _lines(db, recent["id"]))
+                if have == wanted:
+                    result = _summary(db, _order(db, f"ORD-{recent['id']}"))
+                    result["duplicate"] = True
+                    result["note"] = "This identical order was already placed moments ago; no new order was created."
+                    return result
             oid = db.execute("""INSERT INTO orders(restaurant_id,user_id,table_id,total_cents,
                 order_type,reservation_id,delivery_address) VALUES(?,?,?,?,?,?,?)""",
                 (selected_id(db), current_user.get(), table_id, total, order_type, rid, address)).lastrowid

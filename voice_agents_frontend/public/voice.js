@@ -1,13 +1,22 @@
+// Barge-in tuning. The agent's own voice leaks into the mic through the speakers, so a
+// single loud frame must not cut it off: require sustained speech-level sound instead.
+const BARGE_PEAK = 6000        // PCM16 peak that counts as "loud" while the agent talks
+const BARGE_FRAMES = 8         // loud frames (20 ms each) needed before we interrupt
+const PLAYBACK_LEAD = 0.12     // seconds of audio buffered before playback starts
+
 export function liveSession(token, onReady, onLine, onError, onRetry = () => {}) {
   const ctx = new AudioContext({sampleRate: 16000})
   const playing = new Set()
   let stream, socket, stopped = false, muted = false, next = 0
   let retryTimer, retries = 0, agentSpeaking = false
+  let loud = 0, held = []
   function interrupt() {
     for (const source of playing) source.stop()
     playing.clear()
     agentSpeaking = false
     next = 0
+    loud = 0
+    held = []
   }
   function stop() {
     if (stopped) return
@@ -60,13 +69,20 @@ export function liveSession(token, onReady, onLine, onError, onRetry = () => {})
           retries = 0
           mic.port.onmessage = frame => {
             if (stopped || muted || socket.readyState !== 1 || socket.bufferedAmount >= 64000) return
-            // Match the original PCM16 peak gate while the speaker is active.
+            // While the agent is talking, only sustained loud sound (not echo) interrupts it.
             if (agentSpeaking || playing.size) {
               const pcm = new Int16Array(frame.data)
               let peak = 0
               for (let i=0; i<pcm.length; i+=16) peak = Math.max(peak, Math.abs(pcm[i]))
-              if (peak < 3000) return
+              loud = peak >= BARGE_PEAK ? loud + 1 : Math.max(0, loud - 1)
+              held.push(frame.data)
+              if (held.length > BARGE_FRAMES + 4) held.shift()
+              if (loud < BARGE_FRAMES) return
+              const start = held
               interrupt()
+              // Send the frames that built up the trigger so the start of the user's words isn't lost.
+              for (const old of start) socket.send(old)
+              return
             }
             socket.send(frame.data)
           }
@@ -74,6 +90,7 @@ export function liveSession(token, onReady, onLine, onError, onRetry = () => {})
         }
         if (event.type === 'ConversationText') onLine(event.role, event.content)
         if (event.type === 'AgentAudioDone') agentSpeaking = false
+        // Deepgram only hears frames we forwarded, so this already means real speech.
         if (event.type === 'UserStartedSpeaking') interrupt()
         if (event.type?.toLowerCase() === 'error') fail(event.description || event.message || 'Agent error')
         return
@@ -88,7 +105,8 @@ export function liveSession(token, onReady, onLine, onError, onRetry = () => {})
       source.connect(ctx.destination)
       playing.add(source)
       source.onended = () => playing.delete(source)
-      next = Math.max(next, ctx.currentTime)
+      // Small lead on the first chunk (and after any underrun) absorbs network jitter.
+      if (next < ctx.currentTime) next = ctx.currentTime + PLAYBACK_LEAD
       source.start(next)
       next += buffer.duration
     }

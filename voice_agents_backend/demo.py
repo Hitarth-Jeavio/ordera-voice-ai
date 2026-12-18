@@ -82,7 +82,7 @@ def reply(text):
         if text.startswith("modify "):
             items = re.fullmatch(r'modify ord[- ]?\d+ to (.+)', text)
             if not items:
-                return "Use “Modify ORD-0001 to 2 tiramisu and bruschetta” with the complete list."
+                return "Use “Modify ORD-0001 to 2 vanilla ice cream and bruschetta” with the complete list."
             return describe(tools.modify_order(oid, parse_items(items[1])))
         return describe(tools.get_bill(oid) if "bill" in text else tools.get_order_status(oid))
     if text.startswith(("cancel", "modify", "bill", "status")):
@@ -125,4 +125,4 @@ def reply(text):
     matches = [d for d in dishes if d["name"].lower() in text]
     if category or matches or any(word in text for word in ("menu", "food", "dish")):
         return "\n".join(f'{d["name"]} · {d["price"]} — {d["description"]}' for d in (menu[category] if category else matches or dishes))
-    return "Try “Show the menu”, “Table for 2”, “Order tiramisu for table 4” or “Order history”."
+    return "Try “Show the menu”, “Table for 2”, “Order vanilla ice cream for table 4” or “Order history”."

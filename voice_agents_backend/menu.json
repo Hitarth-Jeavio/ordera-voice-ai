@@ -82,6 +82,12 @@
         "description": "Spaghetti in a spicy tomato and garlic sauce"
       },
       {
+        "name": "Vanilla Ice Cream",
+        "category": "desserts",
+        "price_inr": 150,
+        "description": "Two creamy scoops of classic vanilla"
+      },
+      {
         "name": "Tiramisu",
         "category": "desserts",
         "price_inr": 290,
@@ -186,6 +192,12 @@
         "description": "Layered saffron rice and slow-cooked chicken"
       },
       {
+        "name": "Vanilla Ice Cream",
+        "category": "desserts",
+        "price_inr": 150,
+        "description": "Two creamy scoops of classic vanilla"
+      },
+      {
         "name": "Gulab Jamun",
         "category": "desserts",
         "price_inr": 100,
@@ -284,6 +296,12 @@
         "description": "Fenugreek flatbreads with curd and pickle"
       },
       {
+        "name": "Vanilla Ice Cream",
+        "category": "desserts",
+        "price_inr": 150,
+        "description": "Two creamy scoops of classic vanilla"
+      },
+      {
         "name": "Mohanthal",
         "category": "desserts",
         "price_inr": 120,
@@ -378,6 +396,12 @@
         "category": "mains",
         "price_inr": 310,
         "description": "Rice, sambar, rasam, poriyal, curd and papad"
+      },
+      {
+        "name": "Vanilla Ice Cream",
+        "category": "desserts",
+        "price_inr": 150,
+        "description": "Two creamy scoops of classic vanilla"
       },
       {
         "name": "Semiya Payasam",
@@ -477,6 +501,12 @@
         "description": "Stir-fried chicken with holy basil and rice"
       },
       {
+        "name": "Vanilla Ice Cream",
+        "category": "desserts",
+        "price_inr": 150,
+        "description": "Two creamy scoops of classic vanilla"
+      },
+      {
         "name": "Mango Sticky Rice",
         "category": "desserts",
         "price_inr": 220,
@@ -570,6 +600,12 @@
         "category": "mains",
         "price_inr": 430,
         "description": "Lemon garlic chicken skewers with rice and salad"
+      },
+      {
+        "name": "Vanilla Ice Cream",
+        "category": "desserts",
+        "price_inr": 150,
+        "description": "Two creamy scoops of classic vanilla"
       },
       {
         "name": "Baklava",

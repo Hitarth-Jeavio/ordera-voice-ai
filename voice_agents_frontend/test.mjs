@@ -55,15 +55,17 @@ test('live session gates audio, sends text and releases mic',async()=>{
   assert.deepEqual(socket.sent,[123,'{"type":"InjectUserMessage","content":"menu"}'])
   session.mute(false)
   const quiet = new Int16Array([2999]).buffer
-  const speech = new Int16Array([-3000]).buffer
+  const speech = new Int16Array([-7000]).buffer
   socket.onmessage({data:quiet})
   mic.port.onmessage({data:quiet})
   assert.equal(socket.sent.length,2)
   socket.onmessage({data:'{"type":"AgentAudioDone"}'})
   mic.port.onmessage({data:quiet})
   assert.equal(socket.sent.length,2)
+  for (let i=0;i<7;i++) mic.port.onmessage({data:speech})
+  assert.equal(cleared,0)  // brief loud sound (e.g. echo) must not interrupt
   mic.port.onmessage({data:speech})
-  assert.equal(cleared,1)
+  assert.equal(cleared,1)  // sustained speech does
   assert.equal(socket.sent.at(-1),speech)
   socket.onmessage({data:quiet})
   socket.onmessage({data:'{"type":"UserStartedSpeaking"}'})

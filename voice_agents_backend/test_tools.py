@@ -51,6 +51,7 @@ class ToolTests(unittest.TestCase):
         self.assertIn("Gulab Jamun",str(call("get_menu",category="desserts")))
         call("select_restaurant",restaurant_id=1)
         self.assertIn("desserts",call("get_menu",category="all")["menu"])
+        self.assertEqual(call("get_menu",category="desserts")["items"][0]["name"],"Vanilla Ice Cream")
         party = dict(date="tomorrow",party_size=4)
         self.assertIn("7:30 PM",call("check_table_availability",**party)["available_times"])
         rid = call("book_table",time="19:30",**party)["reservation_id"]
@@ -101,6 +102,15 @@ class ToolTests(unittest.TestCase):
         tools.cancel_reservation(booked[0][1])
         self.assertIn("9:00 PM",tools.check_table_availability("tomorrow",8)["available_times"])
 
+    def test_duplicate_order_is_not_placed_twice(self):
+        db.current_user.set(db.identify("dup"))
+        first = tools.place_order(["Tiramisu"], table_number=4)
+        again = tools.place_order(["Tiramisu"], table_number=4)
+        self.assertTrue(again["duplicate"])
+        self.assertEqual(again["order_id"], first["order_id"])
+        different = tools.place_order(["Tiramisu", "Tiramisu"], table_number=4)
+        self.assertNotEqual(different["order_id"], first["order_id"])
+
     def test_demo_commands(self):
         def ask(text):
             return self.client.post("/demo",json={"access_token":"test","content":text}).json()["content"]
@@ -122,7 +132,7 @@ class ToolTests(unittest.TestCase):
         self.assertEqual(len(tools.get_menu("all")["menu"]),3)
         with db.transaction() as con:
             self.assertEqual(con.execute("SELECT COUNT(*) FROM restaurants").fetchone()[0],6)
-            self.assertEqual(con.execute("SELECT COUNT(*) FROM menu_items").fetchone()[0],72)
+            self.assertEqual(con.execute("SELECT COUNT(*) FROM menu_items").fetchone()[0],78)
             for table in ("users","orders","order_items","reservations","sessions","messages"):
                 self.assertEqual(con.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0], 0)
             self.assertEqual(con.execute("SELECT COUNT(*) FROM restaurant_tables").fetchone()[0],70)
